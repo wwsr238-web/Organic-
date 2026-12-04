@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             (!('creatorHandle' in data) || (data.creatorHandle is string && data.creatorHandle.size() <= 40)) &&
+             data.preferredCountries is list && data.preferredCountries.size() <= 5 &&
+             (data.preferredCountries.size() == 0 || data.preferredCountries[0] is string) &&
+             data.analyticsAuthorized is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCampaign(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.reelUrl is string && data.reelUrl.size() >= 10 && data.reelUrl.size() <= 500 &&
+             data.reelUrl.matches('^https://.*') &&
+             data.reelShortcode is string && data.reelShortcode.size() >= 1 && data.reelShortcode.size() <= 64 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.nicheTopic is string && data.nicheTopic.size() >= 2 && data.nicheTopic.size() <= 160 &&
+             data.targetCountries is list && data.targetCountries.size() >= 1 && data.targetCountries.size() <= 5 &&
+             data.targetCountries[0] is string &&
+             data.status in ['READY', 'ACTIVE', 'PAUSED', 'ARCHIVED'] &&
+             data.cdnEdgeRegion is string && data.cdnEdgeRegion.size() >= 1 && data.cdnEdgeRegion.size() <= 64 &&
+             data.cdnLatencyMs is int && data.cdnLatencyMs >= 0 && data.cdnLatencyMs <= 60000 &&
+             data.cdnVerified is bool &&
+             data.aiHashtags is list && data.aiHashtags.size() <= 25 &&
+             (data.aiHashtags.size() == 0 || data.aiHashtags[0] is string) &&
+             data.aiCommunities is list && data.aiCommunities.size() <= 15 &&
+             (data.aiCommunities.size() == 0 || data.aiCommunities[0] is string) &&
+             data.aiRecommendations is string && data.aiRecommendations.size() <= 2500 &&
+             data.aiPeakWindow is string && data.aiPeakWindow.size() <= 160 &&
+             data.analyticsSource in ['NONE', 'CREATOR_VERIFIED', 'META_GRAPH_API'] &&
+             data.totalVerifiedViews is int && data.totalVerifiedViews >= 0 &&
+             data.viewsUsa is int && data.viewsUsa >= 0 &&
+             data.viewsUk is int && data.viewsUk >= 0 &&
+             data.viewsGermany is int && data.viewsGermany >= 0 &&
+             data.viewsCanada is int && data.viewsCanada >= 0 &&
+             data.viewsAustralia is int && data.viewsAustralia >= 0 &&
+             data.topAgeGroup is string && data.topAgeGroup.size() <= 40 &&
+             data.audienceFemalePct is int && data.audienceFemalePct >= 0 && data.audienceFemalePct <= 100 &&
+             data.audienceMalePct is int && data.audienceMalePct >= 0 && data.audienceMalePct <= 100 &&
+             data.savesCount is int && data.savesCount >= 0 &&
+             data.sharesCount is int && data.sharesCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'preferredCountries',
+                         'analyticsAuthorized', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'creatorHandle',
+                         'preferredCountries', 'analyticsAuthorized', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'creatorHandle',
+                         'preferredCountries', 'analyticsAuthorized', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /campaigns/{campaignId} {
+        allow get: if isOwner(userId) && isValidId(campaignId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'reelUrl', 'reelShortcode', 'title', 'nicheTopic',
+                           'targetCountries', 'status', 'cdnEdgeRegion', 'cdnLatencyMs',
+                           'cdnVerified', 'aiHashtags', 'aiCommunities', 'aiRecommendations',
+                           'aiPeakWindow', 'analyticsSource', 'totalVerifiedViews',
+                           'viewsUsa', 'viewsUk', 'viewsGermany', 'viewsCanada', 'viewsAustralia',
+                           'topAgeGroup', 'audienceFemalePct', 'audienceMalePct',
+                           'savesCount', 'sharesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'reelUrl', 'reelShortcode', 'title', 'nicheTopic',
+                           'targetCountries', 'status', 'cdnEdgeRegion', 'cdnLatencyMs',
+                           'cdnVerified', 'aiHashtags', 'aiCommunities', 'aiRecommendations',
+                           'aiPeakWindow', 'analyticsSource', 'totalVerifiedViews',
+                           'viewsUsa', 'viewsUk', 'viewsGermany', 'viewsCanada', 'viewsAustralia',
+                           'topAgeGroup', 'audienceFemalePct', 'audienceMalePct',
+                           'savesCount', 'sharesCount', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCampaign(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(campaignId) &&
+                         isValidCampaign(incoming(), userId) &&
+                         existing().status != 'ARCHIVED' &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action 1: Update CDN Edge Telemetry
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'cdnEdgeRegion', 'cdnLatencyMs', 'cdnVerified', 'updatedAt'
+                           ]) ||
+                           // Action 2: Update AI Audience Discovery Blueprint
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'aiHashtags', 'aiCommunities', 'aiRecommendations', 'aiPeakWindow', 'status', 'updatedAt'
+                           ]) ||
+                           // Action 3: Update Authorized / Verified Country Analytics
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'analyticsSource', 'totalVerifiedViews', 'viewsUsa', 'viewsUk',
+                             'viewsGermany', 'viewsCanada', 'viewsAustralia', 'topAgeGroup',
+                             'audienceFemalePct', 'audienceMalePct', 'savesCount', 'sharesCount', 'updatedAt'
+                           ]) ||
+                           // Action 4: Update Campaign Metadata / Status / Target Countries
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'nicheTopic', 'targetCountries', 'status', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(campaignId);
+      }
+    }
+  }
+}

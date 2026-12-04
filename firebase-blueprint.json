@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile storing regional preferences and Instagram Insights authorization status.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the creator."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Creator display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Authenticated account email."
+        },
+        "creatorHandle": {
+          "type": "string",
+          "description": "Optional public Instagram handle (no passwords collected)."
+        },
+        "preferredCountries": {
+          "type": "array",
+          "description": "Selected Tier-1 target countries (USA, UK, Germany, Canada, Australia)."
+        },
+        "analyticsAuthorized": {
+          "type": "boolean",
+          "description": "Whether the creator has linked or verified Instagram Insights."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "preferredCountries",
+        "analyticsAuthorized",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ReelCampaign": {
+      "title": "ReelCampaign",
+      "description": "Creator Reel submission with regional CDN optimization telemetry, Gemini AI organic discovery blueprint, and verified country analytics.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the campaign owner."
+        },
+        "reelUrl": {
+          "type": "string",
+          "description": "Sanitized HTTPS Instagram Reel URL."
+        },
+        "reelShortcode": {
+          "type": "string",
+          "description": "Extracted Instagram Reel shortcode."
+        },
+        "title": {
+          "type": "string",
+          "description": "Campaign title."
+        },
+        "nicheTopic": {
+          "type": "string",
+          "description": "Creator content niche or topic for audience discovery."
+        },
+        "targetCountries": {
+          "type": "array",
+          "description": "Target Tier-1 countries (USA, UK, Germany, Canada, Australia)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["READY", "ACTIVE", "PAUSED", "ARCHIVED"],
+          "description": "Campaign lifecycle status."
+        },
+        "cdnEdgeRegion": {
+          "type": "string",
+          "description": "Fastest verified regional cloud edge node."
+        },
+        "cdnLatencyMs": {
+          "type": "integer",
+          "description": "Measured HTTPS round-trip latency in milliseconds."
+        },
+        "cdnVerified": {
+          "type": "boolean",
+          "description": "Whether secure HTTPS edge reachability was verified."
+        },
+        "aiHashtags": {
+          "type": "array",
+          "description": "AI-discovered country-relevant organic hashtags."
+        },
+        "aiCommunities": {
+          "type": "array",
+          "description": "AI-discovered niche communities in target Tier-1 countries."
+        },
+        "aiRecommendations": {
+          "type": "string",
+          "description": "Country-specific content localization and distribution recommendations."
+        },
+        "aiPeakWindow": {
+          "type": "string",
+          "description": "Recommended peak local posting window across target regions."
+        },
+        "analyticsSource": {
+          "type": "string",
+          "enum": ["NONE", "CREATOR_VERIFIED", "META_GRAPH_API"],
+          "description": "Source of actual verified analytics (NONE until authorized/imported)."
+        },
+        "totalVerifiedViews": {
+          "type": "integer",
+          "description": "Total verified views from authorized Instagram Insights."
+        },
+        "viewsUsa": {
+          "type": "integer",
+          "description": "Verified views in USA."
+        },
+        "viewsUk": {
+          "type": "integer",
+          "description": "Verified views in UK."
+        },
+        "viewsGermany": {
+          "type": "integer",
+          "description": "Verified views in Germany."
+        },
+        "viewsCanada": {
+          "type": "integer",
+          "description": "Verified views in Canada."
+        },
+        "viewsAustralia": {
+          "type": "integer",
+          "description": "Verified views in Australia."
+        },
+        "topAgeGroup": {
+          "type": "string",
+          "description": "Authorized top audience age bracket (e.g. 25-34)."
+        },
+        "audienceFemalePct": {
+          "type": "integer",
+          "description": "Authorized female audience percentage (0-100)."
+        },
+        "audienceMalePct": {
+          "type": "integer",
+          "description": "Authorized male audience percentage (0-100)."
+        },
+        "savesCount": {
+          "type": "integer",
+          "description": "Verified Instagram Saves count."
+        },
+        "sharesCount": {
+          "type": "integer",
+          "description": "Verified Instagram Shares count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when campaign was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when campaign was updated."
+        }
+      },
+      "required": [
+        "userId",
+        "reelUrl",
+        "reelShortcode",
+        "title",
+        "nicheTopic",
+        "targetCountries",
+        "status",
+        "cdnEdgeRegion",
+        "cdnLatencyMs",
+        "cdnVerified",
+        "aiHashtags",
+        "aiCommunities",
+        "aiRecommendations",
+        "aiPeakWindow",
+        "analyticsSource",
+        "totalVerifiedViews",
+        "viewsUsa",
+        "viewsUk",
+        "viewsGermany",
+        "viewsCanada",
+        "viewsAustralia",
+        "topAgeGroup",
+        "audienceFemalePct",
+        "audienceMalePct",
+        "savesCount",
+        "sharesCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private creator profile and preferences document owned by userId."
+    },
+    "/users/{userId}/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/ReelCampaign" },
+      "description": "Creator Reel campaigns, regional CDN benchmarks, AI discovery blueprints, and verified country analytics."
+    }
+  }
+}
